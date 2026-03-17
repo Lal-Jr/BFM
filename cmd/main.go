@@ -4,6 +4,7 @@ import (
 	"log"
 	"os"
 
+	"bfm/internal/db"
 	"bfm/internal/routes"
 
 	"github.com/joho/godotenv"
@@ -18,8 +19,14 @@ func main() {
 	// Setup standard logger
 	log.SetFlags(log.LstdFlags | log.Lshortfile)
 
+	// Initialize Database Configuration
+	dbConn := db.InitDB()
+	if dbConn != nil {
+		defer dbConn.Close()
+	}
+
 	// Initialize the router
-	r := routes.SetupRouter()
+	r := routes.SetupRouter(dbConn)
 
 	// Determine port
 	port := os.Getenv("PORT")
