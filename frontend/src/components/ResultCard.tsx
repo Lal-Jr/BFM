@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Hand, Map, ArrowRight, ShieldCheck, LucideIcon } from "lucide-react";
+import { Hand, Map, ArrowRight, ShieldCheck } from "lucide-react";
 
 interface ResultCardProps {
     score: number;
