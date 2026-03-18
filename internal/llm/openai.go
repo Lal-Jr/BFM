@@ -2,9 +2,12 @@ package llm
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"strings"
+
+	"bfm/internal/models"
 
 	"github.com/sashabaranov/go-openai"
 )
@@ -64,4 +67,36 @@ func (c *Client) GenerateReflection(ctx context.Context, impulse string, questio
 	}
 
 	return "", fmt.Errorf("empty response from LLM")
+}
+
+// GenerateBehavioralInsights asks the LLM to provide a structured JSON of insights
+func (c *Client) GenerateBehavioralInsights(ctx context.Context, prompt string) (*models.AIBehavioralInsights, error) {
+	req := openai.ChatCompletionRequest{
+		Model: openai.GPT3Dot5Turbo,
+		Messages: []openai.ChatCompletionMessage{
+			{
+				Role:    openai.ChatMessageRoleSystem,
+				Content: "You are an expert behavioral analysis AI that output JSON responses only.",
+			},
+			{
+				Role:    openai.ChatMessageRoleUser,
+				Content: prompt,
+			},
+		},
+	}
+
+	resp, err := c.api.CreateChatCompletion(ctx, req)
+	if err != nil {
+		return nil, fmt.Errorf("failed to generate insights: %w", err)
+	}
+
+	if len(resp.Choices) > 0 {
+		var insights models.AIBehavioralInsights
+		if err := json.Unmarshal([]byte(resp.Choices[0].Message.Content), &insights); err != nil {
+			return nil, fmt.Errorf("failed to parse AI insights JSON: %w", err)
+		}
+		return &insights, nil
+	}
+
+	return nil, fmt.Errorf("empty response from LLM")
 }

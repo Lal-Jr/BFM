@@ -14,8 +14,11 @@ import (
 
 type DecisionRepository interface {
 	Create(ctx context.Context, decision *models.Decision) error
-	GetRecentHistory(ctx context.Context, limit int) ([]*models.Decision, error)
+	GetRecentHistory(ctx context.Context, limit int, offset int) ([]*models.Decision, error)
 	GetInsights(ctx context.Context) (*models.Insights, error)
+	GetPendingDecisions(ctx context.Context) ([]*models.Decision, error)
+	UpdateStatus(ctx context.Context, id uuid.UUID, status string) error
+	GetHistoryForAnalysis(ctx context.Context, limit int) ([]*models.Decision, error)
 }
 
 type postgresDecisionRepo struct {
@@ -32,8 +35,8 @@ func (r *postgresDecisionRepo) Create(ctx context.Context, d *models.Decision) e
 		return nil
 	}
 	query := `
-		INSERT INTO decisions (id, impulse, category, decision_score, recommendation, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6)
+		INSERT INTO decisions (id, impulse, category, decision_score, recommendation, status, reconsider_after, impulse_time, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 	`
 	
 	if d.ID == uuid.Nil {
@@ -42,26 +45,32 @@ func (r *postgresDecisionRepo) Create(ctx context.Context, d *models.Decision) e
 	if d.CreatedAt.IsZero() {
 		d.CreatedAt = time.Now()
 	}
+	if d.ImpulseTime.IsZero() {
+		d.ImpulseTime = time.Now()
+	}
+	if d.Status == "" {
+		d.Status = "completed"
+	}
 
-	_, err := r.db.ExecContext(ctx, query, d.ID, d.Impulse, d.Category, d.DecisionScore, d.Recommendation, d.CreatedAt)
+	_, err := r.db.ExecContext(ctx, query, d.ID, d.Impulse, d.Category, d.DecisionScore, d.Recommendation, d.Status, d.ReconsiderAfter, d.ImpulseTime, d.CreatedAt)
 	if err != nil {
 		return fmt.Errorf("could not insert decision: %w", err)
 	}
 	return nil
 }
 
-func (r *postgresDecisionRepo) GetRecentHistory(ctx context.Context, limit int) ([]*models.Decision, error) {
+func (r *postgresDecisionRepo) GetRecentHistory(ctx context.Context, limit int, offset int) ([]*models.Decision, error) {
 	if r.db == nil {
 		return []*models.Decision{}, nil
 	}
 	
 	query := `
-		SELECT id, impulse, category, decision_score, recommendation, created_at
+		SELECT id, impulse, category, decision_score, recommendation, status, reconsider_after, impulse_time, created_at
 		FROM decisions
 		ORDER BY created_at DESC
-		LIMIT $1
+		LIMIT $1 OFFSET $2
 	`
-	rows, err := r.db.QueryContext(ctx, query, limit)
+	rows, err := r.db.QueryContext(ctx, query, limit, offset)
 	if err != nil {
 		return nil, fmt.Errorf("could not query recent history: %w", err)
 	}
@@ -70,17 +79,53 @@ func (r *postgresDecisionRepo) GetRecentHistory(ctx context.Context, limit int) 
 	var decisions []*models.Decision
 	for rows.Next() {
 		var d models.Decision
-		if err := rows.Scan(&d.ID, &d.Impulse, &d.Category, &d.DecisionScore, &d.Recommendation, &d.CreatedAt); err != nil {
+		if err := rows.Scan(&d.ID, &d.Impulse, &d.Category, &d.DecisionScore, &d.Recommendation, &d.Status, &d.ReconsiderAfter, &d.ImpulseTime, &d.CreatedAt); err != nil {
 			return nil, fmt.Errorf("row scan error: %w", err)
 		}
 		decisions = append(decisions, &d)
 	}
 	
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("rows iteration error: %w", err)
-	}
-	
 	return decisions, nil
+}
+
+func (r *postgresDecisionRepo) GetPendingDecisions(ctx context.Context) ([]*models.Decision, error) {
+	if r.db == nil {
+		return []*models.Decision{}, nil
+	}
+	query := `
+		SELECT id, impulse, category, decision_score, recommendation, status, reconsider_after, impulse_time, created_at
+		FROM decisions
+		WHERE status = 'pending'
+		ORDER BY created_at DESC
+	`
+	rows, err := r.db.QueryContext(ctx, query)
+	if err != nil {
+		return nil, fmt.Errorf("could not query pending decisions: %w", err)
+	}
+	defer rows.Close()
+
+	var decisions []*models.Decision
+	for rows.Next() {
+		var d models.Decision
+		if err := rows.Scan(&d.ID, &d.Impulse, &d.Category, &d.DecisionScore, &d.Recommendation, &d.Status, &d.ReconsiderAfter, &d.ImpulseTime, &d.CreatedAt); err != nil {
+			return nil, fmt.Errorf("row scan error: %w", err)
+		}
+		decisions = append(decisions, &d)
+	}
+	return decisions, nil
+}
+
+func (r *postgresDecisionRepo) UpdateStatus(ctx context.Context, id uuid.UUID, status string) error {
+	if r.db == nil {
+		return nil
+	}
+	query := `UPDATE decisions SET status = $1 WHERE id = $2`
+	_, err := r.db.ExecContext(ctx, query, status, id)
+	return err
+}
+
+func (r *postgresDecisionRepo) GetHistoryForAnalysis(ctx context.Context, limit int) ([]*models.Decision, error) {
+	return r.GetRecentHistory(ctx, limit, 0)
 }
 
 func (r *postgresDecisionRepo) GetInsights(ctx context.Context) (*models.Insights, error) {

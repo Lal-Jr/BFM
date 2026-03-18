@@ -7,6 +7,9 @@ import { ChatBubble } from "@/components/ChatBubble";
 import { ResultCard } from "@/components/ResultCard";
 import { InsightsDashboard, InsightsData } from "@/components/InsightsDashboard";
 import { HistoryPanel, DecisionHistoryItem } from "@/components/HistoryPanel";
+import { AIInsightsPanel, AIInsightsData } from "@/components/AIInsightsPanel";
+import { PatternsPanel, PatternAnalysisData } from "@/components/PatternsPanel";
+import { PendingDecisions, PendingDecision } from "@/components/PendingDecisions";
 
 type Message = {
   id: string;
@@ -37,6 +40,9 @@ export default function Home() {
   // Dashboard States
   const [history, setHistory] = useState<DecisionHistoryItem[]>([]);
   const [insights, setInsights] = useState<InsightsData | null>(null);
+  const [patterns, setPatterns] = useState<PatternAnalysisData | null>(null);
+  const [aiInsights, setAiInsights] = useState<AIInsightsData | null>(null);
+  const [pending, setPending] = useState<PendingDecision[]>([]);
   const [isDashboardLoading, setIsDashboardLoading] = useState(true);
 
   // Auto scroll
@@ -50,16 +56,26 @@ export default function Home() {
   const fetchDashboardData = useCallback(async () => {
     setIsDashboardLoading(true);
     try {
-      const [histRes, insRes] = await Promise.all([
+      const [histRes, insRes, patRes, aiRes, penRes] = await Promise.all([
         fetch("/api/history"),
-        fetch("/api/insights")
+        fetch("/api/insights"),
+        fetch("/api/patterns"),
+        fetch("/api/ai-insights"),
+        fetch("/api/pending-decisions")
       ]);
 
-      if (histRes.ok && insRes.ok) {
+      if (histRes.ok && insRes.ok && patRes.ok && aiRes.ok && penRes.ok) {
         const histData = await histRes.json();
         const insData = await insRes.json();
+        const patData = await patRes.json();
+        const aiData = await aiRes.json();
+        const penData = await penRes.json();
+
         setHistory(histData.history || []);
         setInsights(insData);
+        setPatterns(patData);
+        setAiInsights(aiData);
+        setPending(penData.pending || []);
       }
     } catch (err) {
       console.error("Failed to load dashboard data", err);
@@ -72,6 +88,18 @@ export default function Home() {
   useEffect(() => {
     fetchDashboardData();
   }, [fetchDashboardData]);
+
+  // Reconsider Action
+  const handleReconsider = async (id: string) => {
+    try {
+      const res = await fetch(`/api/reconsider/${id}`, { method: "POST" });
+      if (res.ok) {
+        fetchDashboardData();
+      }
+    } catch (err) {
+      console.error("Failed to reconsider decision", err);
+    }
+  };
 
   // Append question text from Backend sequentially
   useEffect(() => {
@@ -108,6 +136,7 @@ export default function Home() {
     setInputValue("");
     setErrorText(null);
 
+    // Filter handling
     if (!evaluationData) {
       setMessages([{ id: crypto.randomUUID(), sender: "user", content: userText }]);
       setIsTyping(true);
@@ -146,7 +175,7 @@ export default function Home() {
       <div className="fixed top-1/2 -ml-96 w-[600px] h-[600px] bg-blue-500/5 rounded-full blur-[120px] opacity-40 z-0 pointer-events-none" />
 
       {/* Split Screen Layout */}
-      <div className="max-w-[1400px] mx-auto w-full h-screen grid grid-cols-1 lg:grid-cols-2 relative z-10 selection:bg-purple-500/30">
+      <div className="max-w-[1500px] mx-auto w-full h-screen grid grid-cols-1 md:grid-cols-2 relative z-10 selection:bg-purple-500/30 overflow-hidden">
 
         {/* LEFT PANEL: Chat Interface */}
         <div className="flex flex-col h-[100dvh] relative border-r border-white/5 border-dashed bg-[#0A0A0A]/50 w-full overflow-hidden">
@@ -157,12 +186,12 @@ export default function Home() {
               <div className="w-8 h-8 rounded-full bg-gradient-to-br from-white to-white/60 flex items-center justify-center shadow-[0_0_15px_rgba(255,255,255,0.2)]">
                 <span className="text-black font-bold text-xs uppercase tracking-tighter">Bfm</span>
               </div>
-              <span className="text-lg font-semibold tracking-tight text-white/90">Buy Filter Machine</span>
+              <span className="text-lg font-semibold tracking-tight text-white/90">Decision Platform</span>
             </div>
 
-            {/* Mobile-only trigger placeholder */}
-            <div className="lg:hidden text-xs text-neutral-500 uppercase font-semibold">
-              Scroll down for Dashboard
+            <div className="hidden lg:flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="text-[10px] uppercase font-bold text-emerald-400 tracking-widest">Live Analysis</span>
             </div>
           </div>
 
@@ -173,11 +202,11 @@ export default function Home() {
               transition={{ duration: 0.5, ease: "easeOut" }}
               className="flex-1 flex flex-col items-center justify-center p-6 -mt-20 shrink-0"
             >
-              <h1 className="text-4xl md:text-5xl lg:text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-br from-white to-white/40 mb-3 tracking-tight text-center leading-[1.1]">
-                Re-think Everything.
+              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold bg-clip-text text-transparent bg-gradient-to-br from-white to-white/40 mb-3 tracking-tight text-center leading-[1.1]">
+                Master Your <br /> Decisions.
               </h1>
               <p className="text-neutral-400 text-sm md:text-base max-w-[360px] text-center mx-auto">
-                Consult your AI assistant to evaluate impulsive purchases and habits before you act.
+                Your behavioral intelligence companion. Filter impulses through dynamic reflection and pattern insights.
               </p>
             </motion.div>
           )}
@@ -213,7 +242,7 @@ export default function Home() {
           </div>
 
           {/* Input Area Overlay */}
-          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-[#0A0A0A] via-[#0A0A0A]/90 to-transparent pt-12 pb-6 md:pb-8 px-4 md:px-8">
+          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-[#0A0A0A] via-[#0A0A0A]/90 to-transparent pt-12 pb-6 md:pb-8 px-4 md:px-8 pb-10">
             <form onSubmit={handleSubmit} className="w-full relative shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.5)]">
               <AnimatePresence>
                 {evaluationData && !isDone && (
@@ -237,9 +266,9 @@ export default function Home() {
                   onChange={(e) => setInputValue(e.target.value)}
                   placeholder={
                     isDone ? "Evaluation complete. Refresh to start new."
-                      : Array.isArray(messages) && messages.length === 0
+                      : messages.length === 0
                         ? "I want to buy..."
-                        : "Reply to question..."
+                        : "Reply to reflection question..."
                   }
                   className="w-full bg-transparent px-6 py-5 text-neutral-100 placeholder:text-neutral-600 outline-none disabled:opacity-30"
                 />
@@ -255,27 +284,43 @@ export default function Home() {
           </div>
         </div>
 
-        {/* RIGHT PANEL: History & Insights */}
-        <div className="w-full h-auto lg:h-[100dvh] flex flex-col p-6 md:p-8 lg:p-10 gap-8 lg:overflow-y-auto no-scrollbar scroll-smooth bg-black/20 pb-20 lg:pb-10">
+        {/* RIGHT PANEL: History & Intelligence */}
+        <div className="w-full h-auto md:h-[100dvh] flex flex-col p-6 md:p-8 lg:p-10 gap-8 overflow-y-auto no-scrollbar scroll-smooth bg-black/20 pb-32 md:pb-10">
 
-          {/* Header Title for Right Panel */}
-          <div className="flex flex-col gap-1 hidden lg:flex">
-            <h2 className="text-2xl font-semibold text-white tracking-tight">Analytics Dashboard</h2>
-            <p className="text-sm text-neutral-500">Live evaluation insights tracked securely in PostgreSQL.</p>
-          </div>
+          <div className="flex flex-col gap-10 w-full max-w-2xl mx-auto md:mx-0">
 
-          <div className="flex flex-col gap-8 w-full max-w-xl xl:max-w-2xl mx-auto lg:mx-0">
-
-            {/* Core Metrics */}
+            {/* Core Metrics Grid */}
             <div className="flex flex-col gap-3">
-              <h3 className="text-xs uppercase tracking-widest text-neutral-500 font-bold ml-1">Behavioral Insights</h3>
+              <h3 className="text-xs uppercase tracking-widest text-neutral-500 font-bold ml-1">Lifetime Impact</h3>
               <InsightsDashboard data={insights} isLoading={isDashboardLoading} />
             </div>
 
-            {/* Recent History */}
-            <div className="flex flex-col gap-3 flex-1 min-h-[400px]">
-              <h3 className="text-xs uppercase tracking-widest text-neutral-500 font-bold ml-1">Decision Timeline</h3>
-              <HistoryPanel history={history} isLoading={isDashboardLoading} />
+            {/* AI Insights Summary */}
+            <div className="flex flex-col gap-3">
+              <h3 className="text-xs uppercase tracking-widest text-neutral-500 font-bold ml-1">Psychological Analysis</h3>
+              <AIInsightsPanel insights={aiInsights} isLoading={isDashboardLoading} />
+            </div>
+
+            {/* Patterns Heatmaps */}
+            <div className="flex flex-col gap-3">
+              <h3 className="text-xs uppercase tracking-widest text-neutral-500 font-bold ml-1">Behavioral Patterns</h3>
+              <PatternsPanel data={patterns} isLoading={isDashboardLoading} />
+            </div>
+
+            {/* 
+                PENDING vs HISTORY Grid
+             */}
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 items-start">
+              {/* Pending Decisions Section */}
+              <div className="flex flex-col gap-3 w-full">
+                <PendingDecisions decisions={pending} isLoading={isDashboardLoading} onReconsider={handleReconsider} />
+              </div>
+
+              {/* Recent History List */}
+              <div className="flex flex-col gap-3 w-full">
+                <h3 className="text-xs uppercase tracking-widest text-neutral-500 font-bold ml-1">Decision Timeline</h3>
+                <HistoryPanel history={history} isLoading={isDashboardLoading} />
+              </div>
             </div>
 
           </div>

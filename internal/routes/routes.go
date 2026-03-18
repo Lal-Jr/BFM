@@ -4,6 +4,7 @@ import (
 	"bfm/internal/handlers"
 	"bfm/internal/insights"
 	"bfm/internal/llm"
+	"bfm/internal/patterns"
 	"bfm/internal/repository"
 	"bfm/internal/services"
 	"database/sql"
@@ -20,16 +21,28 @@ func SetupRouter(dbConn *sql.DB) *gin.Engine {
 	llmClient := llm.NewClient()
 	decisionRepo := repository.NewPostgresDecisionRepo(dbConn)
 	
-	impulseService := services.NewImpulseService(llmClient, decisionRepo)
+	patternService := patterns.NewPatternService(decisionRepo)
+	patternHandler := handlers.NewPatternHandler(patternService)
+
+	aiInsightService := insights.NewAIInsightService(llmClient, decisionRepo, patternService)
+	aiInsightHandler := handlers.NewAIInsightHandler(aiInsightService)
+
+	impulseService := services.NewImpulseService(llmClient, decisionRepo, patternService)
 	impulseHandler := handlers.NewImpulseHandler(impulseService)
 
 	insightsService := insights.NewInsightsService(decisionRepo)
 	insightsHandler := handlers.NewInsightsHandler(insightsService)
 
+	pendingHandler := handlers.NewPendingHandler(decisionRepo)
+
 	// Define routes
 	r.POST("/impulse", impulseHandler.HandleProcessImpulse)
 	r.GET("/history", insightsHandler.HandleGetHistory)
 	r.GET("/insights", insightsHandler.HandleGetAnalytics)
+	r.GET("/patterns", patternHandler.HandleGetPatterns)
+	r.GET("/ai-insights", aiInsightHandler.HandleGetAIInsights)
+	r.GET("/pending-decisions", pendingHandler.HandleGetPending)
+	r.POST("/reconsider/:id", pendingHandler.HandleReconsider)
 
 	// API Health check
 	r.GET("/health", func(c *gin.Context) {

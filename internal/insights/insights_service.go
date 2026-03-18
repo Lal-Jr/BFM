@@ -16,7 +16,7 @@ func NewInsightsService(repo repository.DecisionRepository) *InsightsService {
 }
 
 func (s *InsightsService) GetHistory(ctx context.Context, limit int) ([]*models.Decision, error) {
-	return s.repo.GetRecentHistory(ctx, limit)
+	return s.repo.GetRecentHistory(ctx, limit, 0)
 }
 
 func (s *InsightsService) GetAnalytics(ctx context.Context) (*models.Insights, error) {

@@ -41,14 +41,21 @@ func createTables(db *sql.DB) {
 		category VARCHAR(255) NOT NULL,
 		decision_score INT NOT NULL,
 		recommendation VARCHAR(255) NOT NULL,
+		status VARCHAR(50) DEFAULT 'completed',
+		reconsider_after TIMESTAMP WITH TIME ZONE,
+		impulse_time TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
 		created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 	);
+
+	CREATE INDEX IF NOT EXISTS idx_decisions_created_at ON decisions(created_at);
+	CREATE INDEX IF NOT EXISTS idx_decisions_category ON decisions(category);
+	CREATE INDEX IF NOT EXISTS idx_decisions_status ON decisions(status);
 	`
 
 	_, err := db.Exec(query)
 	if err != nil {
-		log.Fatalf("Failed to create tables: %v\n", err)
+		log.Fatalf("Failed to create tables or indexes: %v\n", err)
 	}
 
-	log.Println("Database schema checked/created successfully.")
+	log.Println("Database schema and indexes checked/created successfully.")
 }

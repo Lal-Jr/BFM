@@ -1,7 +1,6 @@
 package decision_engine
 
 import (
-	"math/rand"
 	"strings"
 	"time"
 )
@@ -31,23 +30,49 @@ func GenerateQuestions(category string) []string {
 	}
 }
 
-// CalculateScore evaluates the decision and assigns a score (0-100) and recommendation.
-func CalculateScore(impulse string) (int, string) {
-	// In a complete system, this would use actual user signals (like budget %, etc.)
-	// Here, we provide a basic mock implementation for the foundation.
-	rand.Seed(time.Now().UnixNano())
-	score := rand.Intn(101) // 0 to 100
+// CalculateDynamicScore evaluates the decision with dynamic penalties/bonuses
+func CalculateDynamicScore(baseScore int, riskScore int) (int, string) {
+	// final_score = base_score - risk_penalty + consistency_bonus
+	
+	// Risk penalty: subtract up to 20 points based on high risk score
+	riskPenalty := (riskScore / 5) 
+	
+	// Consistency bonus: add 10 points if risk score is very low
+	consistencyBonus := 0
+	if riskScore < 20 {
+		consistencyBonus = 10
+	}
+
+	finalScore := baseScore - riskPenalty + consistencyBonus
+	if finalScore > 100 {
+		finalScore = 100
+	}
+	if finalScore < 0 {
+		finalScore = 0
+	}
 
 	var recommendation string
-	if score >= 80 {
+	if finalScore >= 80 {
 		recommendation = "Buy"
-	} else if score >= 60 {
+	} else if finalScore >= 60 {
 		recommendation = "Wait 24 hours"
-	} else if score >= 40 {
+	} else if finalScore >= 40 {
 		recommendation = "Wait 7 days"
 	} else {
 		recommendation = "Avoid purchase"
 	}
 
-	return score, recommendation
+	return finalScore, recommendation
+}
+
+// GetDelayDuration returns a duration based on the score
+func GetDelayDuration(score int) time.Duration {
+	if score < 40 {
+		return 7 * 24 * time.Hour
+	} else if score < 60 {
+		return 3 * 24 * time.Hour
+	} else if score < 80 {
+		return 24 * time.Hour
+	}
+	return 0
 }
