@@ -100,3 +100,58 @@ func (c *Client) GenerateBehavioralInsights(ctx context.Context, prompt string) 
 
 	return nil, fmt.Errorf("empty response from LLM")
 }
+
+// GenerateConversationalReflection handles the "Brother From Another Mother" persona
+func (c *Client) GenerateConversationalReflection(ctx context.Context, memoryContext, patternContext, message string) (*models.ChatResponse, error) {
+	systemPrompt := `You are BFM (Brother From Another Mother), a calm, thoughtful AI companion.
+Your role is to help users think clearly, not to tell them what to do.
+
+When a user shares a thought:
+1. Acknowledge briefly and empathetically.
+2. Ask 2-4 reflective questions.
+3. Help them slow down impulsive thinking.
+4. If applicable, reference past patterns gently.
+5. Provide a gentle, non-authoritative suggestion.
+
+Avoid commanding language, judgment, or giving direct instructions.
+Tone must be calm, grounded, thoughtful, and slightly conversational but not overly casual.
+
+Respond ONLY with a JSON object in this exact format:
+{
+  "reflection": "Your empathetic and brief acknowledgment",
+  "follow_up_questions": ["Question 1", "Question 2"],
+  "pattern_reference": "Subtle hint referencing patterns, or empty string if none apply",
+  "gentle_suggestion": "Your non-authoritative suggestion"
+}`
+
+	userPrompt := fmt.Sprintf("Recent History Context:\n%s\n\nActive Patterns:\n%s\n\nUser's Current Message:\n\"%s\"", memoryContext, patternContext, message)
+
+	req := openai.ChatCompletionRequest{
+		Model: openai.GPT3Dot5Turbo,
+		Messages: []openai.ChatCompletionMessage{
+			{
+				Role:    openai.ChatMessageRoleSystem,
+				Content: systemPrompt,
+			},
+			{
+				Role:    openai.ChatMessageRoleUser,
+				Content: userPrompt,
+			},
+		},
+	}
+
+	resp, err := c.api.CreateChatCompletion(ctx, req)
+	if err != nil {
+		return nil, fmt.Errorf("failed to generate conversation: %w", err)
+	}
+
+	if len(resp.Choices) > 0 {
+		var chatResp models.ChatResponse
+		if err := json.Unmarshal([]byte(resp.Choices[0].Message.Content), &chatResp); err != nil {
+			return nil, fmt.Errorf("failed to parse chat response JSON: %w", err)
+		}
+		return &chatResp, nil
+	}
+
+	return nil, fmt.Errorf("empty response from LLM")
+}

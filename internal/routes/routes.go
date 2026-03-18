@@ -35,8 +35,12 @@ func SetupRouter(dbConn *sql.DB) *gin.Engine {
 
 	pendingHandler := handlers.NewPendingHandler(decisionRepo)
 
+	bfmService := services.NewBFMService(llmClient, decisionRepo, patternService)
+	bfmHandler := handlers.NewBFMHandler(bfmService)
+
 	// Define routes
-	r.POST("/impulse", impulseHandler.HandleProcessImpulse)
+	r.POST("/impulse", impulseHandler.HandleProcessImpulse) // Deprecated mostly
+	r.POST("/bfm/chat", bfmHandler.HandleChat)
 	r.GET("/history", insightsHandler.HandleGetHistory)
 	r.GET("/insights", insightsHandler.HandleGetAnalytics)
 	r.GET("/patterns", patternHandler.HandleGetPatterns)
