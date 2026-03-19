@@ -54,9 +54,12 @@ func (s *BFMService) ProcessChat(ctx context.Context, req models.ChatRequest) (*
 	if err != nil {
 		// Fallback response if LLM fails
 		response = &models.ChatResponse{
-			Reflection: "I hear you. Sometimes it helps just to pause and breathe for a moment before deciding. How are you feeling right now?",
-			FollowUpQuestions: []string{"Is there a specific trigger for this thought?"},
-			GentleSuggestion: "Take a 10-minute break.",
+			ReflectionML:        "ഇപ്പോൾ എനിക്ക് ഒന്നും പറയാൻ വയ്യ. കുറച്ചു നേരം ശാന്തമായി ഇരിക്കുക.",
+			ReflectionEN:        "I have nothing to say right now. Just sit quietly for a moment.",
+			FollowUpQuestionsML: []string{"ഇത്രയും നിർബന്ധം പിടിക്കാൻ എന്താണ് കാരണം?"},
+			FollowUpQuestionsEN: []string{"Why are you being so stubborn about this?"},
+			GentleSuggestionML:  "കാശ് കളയാതെ പോയി കിടന്നുറങ്ങ്.",
+			GentleSuggestionEN:  "Don't waste your money, go sleep.",
 		}
 	}
 

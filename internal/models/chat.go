@@ -7,8 +7,12 @@ type ChatRequest struct {
 
 // ChatResponse is the structured LLM response functioning as the conversational AI
 type ChatResponse struct {
-	Reflection         string   `json:"reflection"`
-	FollowUpQuestions  []string `json:"follow_up_questions"`
-	PatternReference   string   `json:"pattern_reference"`
-	GentleSuggestion   string   `json:"gentle_suggestion"`
+	ReflectionML         string   `json:"reflection_ml"`
+	ReflectionEN         string   `json:"reflection_en"`
+	FollowUpQuestionsML  []string `json:"follow_up_questions_ml"`
+	FollowUpQuestionsEN  []string `json:"follow_up_questions_en"`
+	PatternReferenceML   string   `json:"pattern_reference_ml"`
+	PatternReferenceEN   string   `json:"pattern_reference_en"`
+	GentleSuggestionML   string   `json:"gentle_suggestion_ml"`
+	GentleSuggestionEN   string   `json:"gentle_suggestion_en"`
 }

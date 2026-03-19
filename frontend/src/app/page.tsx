@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Send, Sparkles, AlertCircle } from "lucide-react";
+import { Send, Sparkles, AlertCircle, Languages } from "lucide-react";
 import { MessageBubble } from "@/components/MessageBubble";
 import { ReflectionCard, ChatResponse } from "@/components/ReflectionCard";
 
@@ -14,16 +14,33 @@ type Message = {
 };
 
 export default function Home() {
+  const [showEnglish, setShowEnglish] = useState(false);
+
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "welcome-msg",
       sender: "ai",
-      content: "Hey, I'm BFM. No judgments here—just a space to think out loud. Need a sounding board for a decision, an impulse, or just a thought?",
+      content: showEnglish
+        ? "What's wrong with you? Stepping out just to waste money? If you feel like buying or doing something stupid, tell me. I'll make you realize reality."
+        : "എന്താടാ നിന്റെ പ്രശ്നം? ചുമ്മാ പൈസ കളയാൻ ഇറങ്ങിയിരിക്കുകയാണോ? എന്തെങ്കിലും വാങ്ങണമെന്നോ ചെയ്യണമെന്നോ തോന്നിയാൽ ഇവിടെ പറ. ഞാൻ നിന്നെക്കൊണ്ട് യാഥാർത്ഥ്യം മനസ്സിലാക്കിത്തരാം.",
     }
   ]);
   const [inputValue, setInputValue] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
+
+  // Update initial message when toggled if it's the only message 
+  useEffect(() => {
+    setMessages(prev => {
+      const newMsgs = [...prev];
+      if (newMsgs.length > 0 && newMsgs[0].id === "welcome-msg") {
+        newMsgs[0].content = showEnglish
+          ? "What's wrong with you? Stepping out just to waste money? If you feel like buying or doing something stupid, tell me. I'll make you realize reality."
+          : "എന്താടാ നിന്റെ പ്രശ്നം? ചുമ്മാ പൈസ കളയാൻ ഇറങ്ങിയിരിക്കുകയാണോ? എന്തെങ്കിലും വാങ്ങണമെന്നോ ചെയ്യണമെന്നോ തോന്നിയാൽ ഇവിടെ പറ. ഞാൻ നിന്നെക്കൊണ്ട് യാഥാർത്ഥ്യം മനസ്സിലാക്കിത്തരാം.";
+      }
+      return newMsgs;
+    });
+  }, [showEnglish]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollToBottom = () => {
@@ -70,22 +87,40 @@ export default function Home() {
   };
 
   return (
-    <main className="min-h-screen bg-[#09090b] text-white font-sans flex flex-col relative overflow-hidden">
+    <main className="min-h-screen bg-rose-600 text-black font-sans flex flex-col relative overflow-hidden">
 
-      {/* Soft Background */}
-      <div className="fixed top-0 inset-x-0 h-[500px] bg-gradient-to-b from-purple-900/10 to-transparent pointer-events-none z-0" />
-      <div className="fixed top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-purple-500/20 to-transparent" />
+      {/* Chaotic Background */}
+      <div
+        className="fixed inset-0 z-0 opacity-20 pointer-events-none"
+        style={{
+          backgroundImage: "url('/bg.png')",
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          backgroundBlendMode: "multiply",
+          filter: "saturate(1.5)"
+        }}
+      />
+      <div className="fixed top-0 inset-x-0 h-4 bg-gradient-to-r from-pink-500 via-cyan-400 to-rose-600 z-10" />
 
       {/* Header */}
-      <header className="w-full flex justify-between items-center p-6 lg:p-8 z-10 shrink-0 mx-auto max-w-4xl">
+      <header className="w-full flex justify-between items-center p-6 lg:p-8 z-10 shrink-0 mx-auto max-w-4xl bg-white/40 backdrop-blur-md border-b-4 border-black shadow-lg rounded-b-3xl">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-neutral-400">
-            <Sparkles size={16} />
+          <div className="w-10 h-10 rounded-full bg-black border-2 border-cyan-400 flex items-center justify-center text-rose-500 transform rotate-12 shadow-lg">
+            <Sparkles size={20} />
           </div>
-          <span className="font-semibold tracking-tight text-neutral-200">Brother From Another Mother</span>
+          <span className="font-extrabold text-2xl tracking-tighter text-black uppercase drop-shadow-md">ഞാൻ എല്ലാം<br />പച്ചയ്ക്ക് പറയാം</span>
         </div>
-        <div className="text-xs uppercase tracking-widest text-neutral-500 font-bold hidden sm:block">
-          Calm • Reflective • Grounded
+        <div className="flex flex-col items-end gap-2">
+          <div className="text-[10px] uppercase font-black tracking-widest bg-cyan-400 text-black px-3 py-1.5 rounded-full border-2 border-black rotate-[-2deg] shadow-[4px_4px_0px_#000] hidden sm:block">
+            Brutal • Honest • Roasting
+          </div>
+          <button
+            onClick={() => setShowEnglish(!showEnglish)}
+            className="flex items-center gap-2 bg-black text-white px-3 py-1.5 rounded-lg border-2 border-white shadow-[2px_2px_0px_#00ffff] hover:translate-y-px hover:shadow-[1px_1px_0px_#00ffff] transition-all text-xs font-bold uppercase"
+          >
+            <Languages size={14} />
+            {showEnglish ? 'Malayalam' : 'Translate (EN)'}
+          </button>
         </div>
       </header>
 
@@ -104,7 +139,7 @@ export default function Home() {
                 {m.content ? (
                   <MessageBubble sender={m.sender} content={m.content} />
                 ) : m.reflectionData ? (
-                  <ReflectionCard data={m.reflectionData} />
+                  <ReflectionCard data={m.reflectionData} showEnglish={showEnglish} />
                 ) : null}
               </motion.div>
             ))}
@@ -112,16 +147,16 @@ export default function Home() {
             {isTyping && (
               <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="flex justify-start mb-6 items-center gap-3 text-sm text-neutral-500 ml-2">
                 <div className="flex gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-purple-500/50 animate-bounce" style={{ animationDelay: "0ms" }} />
-                  <span className="w-1.5 h-1.5 rounded-full bg-purple-500/50 animate-bounce" style={{ animationDelay: "150ms" }} />
-                  <span className="w-1.5 h-1.5 rounded-full bg-purple-500/50 animate-bounce" style={{ animationDelay: "300ms" }} />
+                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500/50 animate-bounce" style={{ animationDelay: "0ms" }} />
+                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500/50 animate-bounce" style={{ animationDelay: "150ms" }} />
+                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500/50 animate-bounce" style={{ animationDelay: "300ms" }} />
                 </div>
-                BFM is thinking...
+                Getting ready to roast you...
               </motion.div>
             )}
 
             {errorText && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-3 text-rose-400 text-sm p-4 bg-rose-500/10 border border-rose-500/20 rounded-2xl w-full max-w-md mx-auto mb-6">
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-3 text-black text-sm p-4 bg-rose-500 border-4 border-black rounded-2xl w-full max-w-md mx-auto mb-6 shadow-[4px_4px_0px_#000] font-bold">
                 <AlertCircle size={16} /> {errorText}
               </motion.div>
             )}
@@ -132,10 +167,10 @@ export default function Home() {
       </div>
 
       {/* Input Area */}
-      <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-[#09090b] via-[#09090b]/95 to-transparent pt-12 pb-6 px-4 z-20">
+      <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-rose-600 via-rose-600/90 to-transparent pt-12 pb-6 px-4 z-20">
         <div className="max-w-3xl mx-auto relative">
-          <form onSubmit={handleSubmit} className="w-full relative shadow-2xl">
-            <div className="relative overflow-hidden rounded-3xl border border-white/10 hover:border-white/20 transition-all bg-white/[0.02] backdrop-blur-xl focus-within:border-purple-500/30 focus-within:bg-white/[0.04] focus-within:ring-1 focus-within:ring-purple-500/20 group">
+          <form onSubmit={handleSubmit} className="w-full relative drop-shadow-2xl">
+            <div className="relative overflow-hidden rounded-3xl border-4 border-black bg-white transition-all transform hover:-translate-y-1 hover:shadow-[8px_8px_0px_#ff00ff] focus-within:-translate-y-1 focus-within:shadow-[8px_8px_0px_#00ffff] group">
               <textarea
                 rows={1}
                 disabled={isTyping}
@@ -151,14 +186,14 @@ export default function Home() {
                     handleSubmit(e);
                   }
                 }}
-                placeholder="Share a thought, impulse, or simply vent..."
-                className="w-full bg-transparent px-6 py-4 text-neutral-200 placeholder:text-neutral-600 outline-none disabled:opacity-30 resize-none min-h-[56px] max-h-[120px]"
+                placeholder={showEnglish ? "What's the stupidity today? Say it if you dare..." : "എന്താണ് നിന്റെ ഇന്നത്തെ വിഡ്ഢിത്തം? ധൈര്യമുണ്ടെങ്കിൽ പറ..."}
+                className="w-full bg-transparent px-6 py-4 text-black font-bold placeholder:text-neutral-400 outline-none disabled:opacity-30 resize-none min-h-[60px] max-h-[120px]"
                 style={{ scrollbarWidth: "none" }}
               />
               <button
                 type="submit"
                 disabled={!inputValue.trim() || isTyping}
-                className="absolute right-2 bottom-2 p-2.5 rounded-2xl bg-white text-black hover:bg-neutral-200 transition-all disabled:opacity-20 disabled:pointer-events-none active:scale-95 flex items-center justify-center disabled:bg-white/10 disabled:text-white/30"
+                className="absolute right-2 bottom-2 p-3 rounded-2xl bg-black text-cyan-400 hover:bg-neutral-800 transition-all disabled:opacity-20 disabled:pointer-events-none active:scale-90 flex items-center justify-center shadow-lg hover:shadow-[0_0_15px_#00ffff]"
               >
                 <Send size={16} className="translate-x-[1px] translate-y-[-1px]" />
               </button>
