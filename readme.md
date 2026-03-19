@@ -1,4 +1,4 @@
-# ഞാൻ എല്ലാം പച്ചയ്ക്ക് പറയാം (Nj Elaam Pachak Paryaam)
+# ഞാൻ എല്ലാം പച്ചയ്ക്ക് പറയാം (Njn Elaam Pachak Paryaam)
 
 **The brutally honest, roasting Malayalam AI sibling.**
 
