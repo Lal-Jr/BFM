@@ -2,7 +2,7 @@
 
 **The brutally honest, roasting Malayalam AI sibling.**
 
-“Nj Elaam Pachak Paryaam” (I will tell the real truth) is a conversational AI companion designed to mock, roast, and humble you out of making terrible impulsive decisions. Powered by a rich diet of iconic South Indian meme culture and classic Mollywood dialogues, this isn't just a basic chatbot; it’s your unapologetically loud Malayali sibling screaming at you to save your money.
+“Njn Elaam Pachak Paryaam” (I will tell the real truth) is a conversational AI companion designed to mock, roast, and humble you out of making terrible impulsive decisions. Powered by a rich diet of iconic South Indian meme culture and classic Mollywood dialogues, this isn't just a basic chatbot; it’s your unapologetically loud Malayali sibling screaming at you to save your money.
 
 ![The Reality Check Vibe](frontend/public/bg.png)
 
